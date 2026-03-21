@@ -52,7 +52,7 @@ type DraftDishItem = {
 
 const PORTION_OPTIONS = [1, 0.75, 0.5, 0.33, 0.25] as const;
 const UNIT_OPTIONS: UnitType[] = ['g', '個', '袋'];
-const STORAGE_KEY = 'food-cost-manager-state-v1';
+const STORAGE_KEY = 'food-cost-manager-state-v2';
 
 type TabKey = 'ingredients' | 'cooking' | 'storage' | 'history';
 
@@ -114,33 +114,8 @@ function createInitialState() {
       { id: 3, name: '米', unit: 'g' as UnitType, purchaseQty: 2000, remainingQty: 2000, purchasePrice: 1500 },
       { id: 4, name: 'だし', unit: '袋' as UnitType, purchaseQty: 5, remainingQty: 5, purchasePrice: 250 },
     ],
-    dishHistory: [
-      {
-        id: 101,
-        dishId: 1,
-        name: '鶏肉と玉ねぎ炒め',
-        date: today,
-        memo: '昼食',
-        eatenPortion: 0.5,
-        eatenCost: 150,
-        recordType: 'cook_and_eat' as HistoryRecordType,
-      },
-    ],
-    storedDishes: [
-      {
-        id: 1,
-        name: '鶏肉と玉ねぎ炒め',
-        cookDate: today,
-        memo: '昼食',
-        items: [
-          { ingredientId: 1, ingredientName: '鶏むね肉', unit: 'g' as UnitType, usedQty: 300, unitCost: 0.78, cost: 234 },
-          { ingredientId: 2, ingredientName: '玉ねぎ', unit: '個' as UnitType, usedQty: 1, unitCost: 66, cost: 66 },
-        ],
-        totalCost: 300,
-        remainingPortion: 0.5,
-        remainingCost: 150,
-      },
-    ],
+    dishHistory: [] as DishHistoryRecord[],
+    storedDishes: [] as StoredDish[],
   };
 }
 
@@ -538,13 +513,7 @@ export default function FoodCostManagerApp() {
               </div>
             </CardBox>
 
-            <CardBox title="仕様メモ">
-              <div style={{ display: 'grid', gap: 8, fontSize: 14, color: '#475569' }}>
-                <div>・食材在庫は料理登録時点で減ります。</div>
-                <div>・「作り置き用」は食費計上せず、100%作り置きへ移します。</div>
-                <div>・履歴種別は内部で分離しているので、将来の集計拡張に対応しやすい構造です。</div>
-              </div>
-            </CardBox>
+           
           </div>
         )}
 
@@ -623,14 +592,26 @@ export default function FoodCostManagerApp() {
                     {calendarDays.slice(w * 7, w * 7 + 7).map((dateObj) => {
                       const dateStr = createDateString(dateObj);
                       const records = recordsByDate.get(dateStr) ?? [];
+                    
+                      const dayTotal = records.reduce((sum, record) => sum + record.eatenCost, 0);
                       const isCurrentMonth = dateObj.getMonth() === calendarMonth.getMonth();
                       const isSelected = dateStr === selectedCalendarDate;
                       return (
                         <button key={dateStr} type="button" onClick={() => setSelectedCalendarDate(dateStr)} style={isSelected ? styles.calendarCellActive : { ...styles.calendarCell, opacity: isCurrentMonth ? 1 : 0.45 }}>
                           <div style={{ marginBottom: 6, fontWeight: 700 }}>{dateObj.getDate()}</div>
-                          {records.slice(0, 1).map((r) => (
-                            <div key={r.id} style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', background: isSelected ? 'rgba(255,255,255,0.12)' : '#f1f5f9', borderRadius: 8, padding: '4px 6px' }}>{r.name}</div>
-                          ))}
+                          {records.length > 0 && (
+  <div
+    style={{
+      fontSize: 12,
+      background: isSelected ? 'rgba(255,255,255,0.12)' : '#f1f5f9',
+      borderRadius: 8,
+      padding: '4px 6px',
+      fontWeight: 700
+    }}
+  >
+    {yen(dayTotal)}
+  </div>
+)}
                           {records.length > 1 && <div style={{ fontSize: 12, marginTop: 4 }}>+{records.length - 1}件</div>}
                         </button>
                       );
